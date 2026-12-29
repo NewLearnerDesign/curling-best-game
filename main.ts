@@ -1,7 +1,9 @@
-// main.ts — hands Button & Broom in. It copies this repository's game/
-// (the static curling game a desktop browser plays offline) and
-// screenshots/ to /output, then writes /output/dossier.json with the
-// vendored make.fun library, exactly the dossier the scorer rebuilds.
+// main.ts — hands Button & Broom in (revised layout: no clipped or
+// overlapping labels, screenshots re-rendered from this build). It
+// copies this repository's game/ (the static curling game a desktop
+// browser plays offline) and screenshots/ to /output, then writes
+// /output/dossier.json with the vendored make.fun library, exactly the
+// dossier the scorer rebuilds.
 // Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
