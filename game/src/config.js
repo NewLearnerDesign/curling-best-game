@@ -68,9 +68,10 @@ export const speedForPower = (power) =>
 export const powerForSpeed = (speed) =>
   (speed - PHYSICS.minSpeed) / (PHYSICS.maxSpeed - PHYSICS.minSpeed);
 
-// Clickable controls in the right-hand panel (canvas coordinates).
+// Clickable controls in the right-hand panel (canvas coordinates). Both
+// spin buttons sit fully inside the panel's inner edge (x 976..1240).
 export const UI = {
-  spinLeftButton: { x: 976, y: 392, width: 132, height: 44 },
-  spinRightButton: { x: 1124, y: 392, width: 132, height: 44 },
+  spinLeftButton: { x: 976, y: 392, width: 128, height: 44 },
+  spinRightButton: { x: 1112, y: 392, width: 128, height: 44 },
   nextButton: { x: 490, y: 612, width: 300, height: 56 },
 };

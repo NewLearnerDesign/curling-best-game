@@ -2,6 +2,10 @@
 // granite stones with coloured handles, brush trails, the aim line the
 // skip sees, and a scoreboard in the sport's own spirit. One job: turn
 // game state into a picture a stranger reads as curling in two seconds.
+// Layout rule for this revision: every label sits fully inside its panel
+// or sheet edge, and no two labels share the same band — the weight
+// zones stagger over two rows, the help lines are short enough for the
+// panel, and the SWEEP call rides in a pill clear of THE HOUSE label.
 
 import {
   BACK_Y, CENTER_X, HACK, HOG_Y, HOUSE, HOUSE_RINGS, SHEET, STONE_RADIUS,
@@ -112,7 +116,7 @@ function drawSheet(ctx) {
   ctx.stroke();
   ctx.fillStyle = '#d7263d';
   ctx.fillRect(SHEET.x, HOG_Y - 4, SHEET.width, 8);
-  text(ctx, 'HOG LINE', SHEET.x + 10, HOG_Y - 18, 13, '#b01e32', 'left', 800);
+  text(ctx, 'HOG LINE', SHEET.x + 6, HOG_Y - 18, 12.5, '#b01e32', 'left', 800);
   text(ctx, 'BACK LINE', SHEET.x + 10, BACK_Y + 16, 12, 'rgba(20,40,70,0.65)', 'left', 800);
   drawHouse(ctx);
   drawHack(ctx);
@@ -134,7 +138,13 @@ function drawHouse(ctx) {
   ctx.beginPath();
   ctx.arc(HOUSE.x, HOUSE.y, 6, 0, Math.PI * 2);
   ctx.fill();
-  text(ctx, 'THE HOUSE', HOUSE.x, HOUSE.y + HOUSE.radius + 24, 15, 'rgba(20,40,70,0.7)', 'center', 900);
+  // Labelled from the clear ice left of the rings, on a pale pill, so
+  // guard stones and brush trails in front of the house can never
+  // print over it (they did when it sat under the rings).
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  roundRect(ctx, SHEET.x + 18, HOUSE.y - 14, 108, 28, 14);
+  ctx.fill();
+  text(ctx, 'THE HOUSE', SHEET.x + 72, HOUSE.y + 1, 14, 'rgba(20,40,70,0.78)', 'center', 900);
 }
 
 function drawHack(ctx) {
@@ -238,7 +248,10 @@ export function drawStone(ctx, stone, highlight = false) {
   ctx.fill();
 }
 
-// Two brushes working the ice in front of the running stone.
+// Two brushes working the ice in front of the running stone. The SWEEP!
+// call sits in a white pill behind the stone (below it on screen),
+// clamped inside the sheet and steered out of the guard band in front
+// of the house (y ~388..416) where resting stones sit.
 function drawBrushes(ctx, stone, time) {
   const speed = Math.hypot(stone.vx, stone.vy) || 1;
   const ux = stone.vx / speed;
@@ -268,7 +281,18 @@ function drawBrushes(ctx, stone, time) {
     for (let i = -2; i <= 2; i++) ctx.fillRect(-5, i * 6 - 1.5, 10, 3);
     ctx.restore();
   }
-  text(ctx, 'SWEEP!', stone.x, stone.y - 58, 26, '#b01e32', 'center', 900);
+  const houseLabelY = HOUSE.y + HOUSE.radius + 24; // 402
+  let pillY = stone.y + 66;
+  if (Math.abs(pillY - houseLabelY) < 34) pillY = stone.y - 66;
+  pillY = Math.max(SHEET.y + 26, Math.min(SHEET.y + SHEET.height - 26, pillY));
+  const pillX = Math.max(SHEET.x + 72, Math.min(SHEET.x + SHEET.width - 72, stone.x));
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  roundRect(ctx, pillX - 62, pillY - 19, 124, 38, 19);
+  ctx.fill();
+  ctx.strokeStyle = '#b01e32';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  text(ctx, 'SWEEP!', pillX, pillY + 1, 24, '#b01e32', 'center', 900);
 }
 
 function drawAimGuide(ctx, state) {
@@ -305,10 +329,11 @@ function panel(ctx, x, y, w, h) {
   ctx.stroke();
 }
 
-function drawHammerBadge(ctx, x, y) {
+function drawHammerBadge(ctx, x, y, scale = 1) {
   // A little hammer: last-stone advantage, worn by one team each end.
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(scale, scale);
   ctx.rotate(-0.6);
   ctx.fillStyle = '#c98d4b';
   ctx.fillRect(-3, -2, 6, 26);
@@ -338,28 +363,32 @@ function drawScoreboard(ctx, state) {
     ctx.fill();
     text(ctx, team.name, 94, y - 14, 27, INK, 'left', 900);
     if (state.hammer === id) {
-      drawHammerBadge(ctx, 94, y + 24);
-      text(ctx, 'HAMMER', 116, y + 24, 16, GOLD, 'left', 900);
+      // Small badge on its own row, clear of the stones-left row below.
+      drawHammerBadge(ctx, 104, y + 14, 0.72);
+      text(ctx, 'HAMMER', 124, y + 14, 15, GOLD, 'left', 900);
     } else {
-      text(ctx, id === 'garnet' ? 'YOU' : 'COMPUTER', 94, y + 24, 15, MUTED, 'left', 800);
+      text(ctx, id === 'garnet' ? 'YOU' : 'COMPUTER', 94, y + 11, 15, MUTED, 'left', 800);
     }
     text(ctx, String(state.scores[id]), 292, y - 4, 58, INK, 'right', 900);
-    // Stones still to throw this end.
+    // Stones still to throw this end. The label gets its own clear run
+    // (x 34..~104) and the dots start at x 120, so neither clips the
+    // other nor the card edge.
     const left = 8 - state.thrown[id];
+    text(ctx, 'stones left', 34, y + 40, 13, MUTED, 'left', 700);
     for (let i = 0; i < 8; i++) {
       ctx.fillStyle = i < left ? team.color : 'rgba(255,255,255,0.14)';
       ctx.beginPath();
-      ctx.arc(100 + i * 22, y + 40, 8, 0, Math.PI * 2);
+      ctx.arc(120 + i * 20, y + 40, 8, 0, Math.PI * 2);
       ctx.fill();
     }
-    text(ctx, 'stones left', 34, y + 40, 12, MUTED, 'left', 700);
     y += 118;
   }
-  // End-by-end table, the way a rink scoreboard keeps it.
+  // End-by-end table, the way a rink scoreboard keeps it. Column width
+  // shrinks for an extra end so the GAR/COB row labels stay in-panel.
   text(ctx, 'END BY END', 172, y + 6, 16, GOLD, 'center', 900);
   const tableY = y + 34;
-  const colW = 52;
-  const startX = 172 - (state.endsTotal * colW) / 2;
+  const colW = Math.min(52, 216 / state.endsTotal);
+  const startX = 184 - (state.endsTotal * colW) / 2;
   for (let e = 0; e < state.endsTotal; e++) {
     const cx = startX + e * colW + colW / 2;
     ctx.fillStyle = e + 1 === state.end ? 'rgba(242,193,78,0.2)' : 'rgba(255,255,255,0.05)';
@@ -385,20 +414,24 @@ function drawScoreboard(ctx, state) {
   text(ctx, 'one point per stone nearer the', 172, tableY + 186, 14, MUTED, 'center', 600);
   text(ctx, 'button than the rival’s best.', 172, tableY + 208, 14, MUTED, 'center', 600);
   drawHammerBadge(ctx, 52, 736);
-  text(ctx, 'HAMMER = LAST STONE OF THE END', 76, 736, 14, GOLD, 'left', 800);
+  text(ctx, 'HAMMER = LAST STONE', 76, 736, 14, GOLD, 'left', 800);
 }
 
 function drawWeightMeter(ctx, state) {
+  // The meter spans the panel's inner width exactly (x 976..1240).
   const x = 976;
-  const w = 280;
+  const w = 264;
   const y = 486;
-  text(ctx, 'WEIGHT', x, y - 24, 17, GOLD, 'left', 900);
+  text(ctx, 'WEIGHT', x, y - 28, 17, GOLD, 'left', 900);
   const speed = 130 + state.power * 380;
-  text(ctx, state.phase === 'aim' || state.phase === 'charge' ? `${Math.round(speed)}` : '', x + w, y - 24, 17, MUTED, 'right', 800);
+  text(ctx, state.phase === 'aim' || state.phase === 'charge' ? `${Math.round(speed)}` : '', x + w, y - 28, 17, MUTED, 'right', 800);
   ctx.fillStyle = 'rgba(255,255,255,0.1)';
   roundRect(ctx, x, y, w, 30, 8);
   ctx.fill();
-  for (const zone of WEIGHT_ZONES) {
+  // Zone labels stagger over two rows (GUARD/HIT above, DRAW/PEEL
+  // below) with a tick up to their zone: GUARD and DRAW sit only ~30px
+  // apart on the bar, so one shared row made them print over each other.
+  WEIGHT_ZONES.forEach((zone, i) => {
     const zx = x + powerForSpeed(zone.from) * w;
     const zw = (powerForSpeed(zone.to) - powerForSpeed(zone.from)) * w;
     ctx.fillStyle = zone.color;
@@ -406,8 +439,16 @@ function drawWeightMeter(ctx, state) {
     roundRect(ctx, zx, y + 3, Math.max(8, zw), 24, 5);
     ctx.fill();
     ctx.globalAlpha = 1;
-    text(ctx, zone.label, zx + zw / 2, y + 46, 13, zone.color, 'center', 900);
-  }
+    const labelY = y + (i % 2 === 0 ? 46 : 68);
+    const labelX = Math.max(x + 24, Math.min(x + w - 24, zx + zw / 2));
+    ctx.strokeStyle = zone.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(zx + zw / 2, y + 32);
+    ctx.lineTo(labelX, labelY - 11);
+    ctx.stroke();
+    text(ctx, zone.label, labelX, labelY, 13, zone.color, 'center', 900);
+  });
   // The marker: where the charged weight sits.
   const mx = x + state.power * w;
   ctx.fillStyle = '#ffffff';
@@ -453,26 +494,28 @@ function drawControlPanel(ctx, state) {
     roundRect(ctx, button.x, button.y, button.width, button.height, 10);
     ctx.fill();
     text(ctx, label, button.x + button.width / 2, button.y + button.height / 2,
-      16, active ? '#16233a' : INK, 'center', 900);
+      15, active ? '#16233a' : INK, 'center', 900);
   }
   text(ctx, 'keys Z / X', 1240, 366, 13, MUTED, 'right', 700);
   drawWeightMeter(ctx, state);
-  // How to play, always on screen.
+  // How to play, always on screen. Two short columns sized to the panel:
+  // keys at x 976, meanings at x 1092, every line ending well before
+  // the inner edge at x 1240 — nothing runs off the right side.
   const lines = [
     ['MOUSE', 'aim the broom'],
-    ['HOLD + RELEASE', 'charge weight, deliver'],
-    ['HOLD while sliding', 'SWEEP — runs farther,'],
-    ['', 'mouse side bends the line'],
-    ['← →', 'fine aim'],
+    ['HOLD+RELEASE', 'charge + deliver'],
+    ['HOLD SLIDING', 'SWEEP: runs farther'],
+    ['', 'side bends the line'],
+    ['Z/X + ARROWS', 'curl · fine aim'],
     ['ENTER', 'next end'],
-    ['R / M / H', 'restart · mute · help'],
+    ['R/M/H', 'restart·mute·help'],
   ];
-  let y = 578;
-  text(ctx, 'HOW TO PLAY', 976, y - 26, 16, GOLD, 'left', 900);
+  let y = 612;
+  text(ctx, 'HOW TO PLAY', 976, 588, 16, GOLD, 'left', 900);
   for (const [key, what] of lines) {
-    text(ctx, key, 976, y, 14.5, INK, 'left', 800);
-    text(ctx, what, 1128, y, 14.5, MUTED, 'left', 600);
-    y += 25;
+    text(ctx, key, 976, y, 13.5, INK, 'left', 800);
+    text(ctx, what, 1092, y, 13.5, MUTED, 'left', 600);
+    y += 23;
   }
   if (state.sweeping) {
     ctx.fillStyle = '#d7263d';
@@ -485,7 +528,8 @@ function drawControlPanel(ctx, state) {
 function drawBanner(ctx, state) {
   if (!state.banner) return;
   ctx.fillStyle = 'rgba(10,18,32,0.72)';
-  roundRect(ctx, 412, 448, 456, 150, 18);
+  // Narrow enough to leave the HOG LINE label (ends ~x 420) uncovered.
+  roundRect(ctx, 428, 448, 424, 150, 18);
   ctx.fill();
   ctx.strokeStyle = GOLD;
   ctx.lineWidth = 3;
